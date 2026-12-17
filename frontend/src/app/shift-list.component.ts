@@ -27,8 +27,8 @@ import { ShiftService } from './shift.service';
             <div class="meta">{{ s.start_time | date:'EEE d MMM, HH:mm' }} – {{ s.end_time | date:'HH:mm' }}</div>
           </div>
           <div class="rate">
-            <span class="strike" *ngIf="s.strikethrough_rate">${{ s.strikethrough_rate | number:'1.2-2' }}</span>
-            <strong>${{ s.offered_rate | number:'1.2-2' }}</strong>
+            <span class="strike" *ngIf="s.strikethrough_rate">{{ s.strikethrough_rate | currency:'USD':'symbol':'1.2-2' }}</span>
+            <strong>{{ s.offered_rate | currency:'USD':'symbol':'1.2-2' }}</strong>
             <div class="meta">per hour</div>
             <button class="btn btn-good" type="button" [disabled]="bookingId === s.id" (click)="book(s)">
               {{ bookingId === s.id ? 'Booking…' : 'Book shift' }}
@@ -46,7 +46,7 @@ import { ShiftService } from './shift.service';
             <div class="meta">{{ b.start_time | date:'EEE d MMM, HH:mm' }} – {{ b.end_time | date:'HH:mm' }}</div>
           </div>
           <div class="rate">
-            <strong>${{ b.agreed_rate | number:'1.2-2' }}</strong>
+            <strong>{{ b.agreed_rate | currency:'USD':'symbol':'1.2-2' }}</strong>
             <div class="meta">agreed rate</div>
             <span class="status" [class.filled]="b.status === 'booked'">{{ b.status }}</span>
           </div>

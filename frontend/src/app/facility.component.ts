@@ -63,8 +63,8 @@ import { ShiftService } from './shift.service';
             <div>
               <div class="kicker">{{ s.role }} · {{ s.facility_name }}</div>
               <h3 style="font-size:18px;">{{ s.start_time | date:'EEE d MMM, HH:mm' }} – {{ s.end_time | date:'HH:mm' }}</h3>
-              <div class="meta" *ngIf="s.worker_name">Booked by {{ s.worker_name }} at ${{ s.agreed_rate | number:'1.2-2' }}/hr</div>
-              <div class="meta" *ngIf="!s.worker_name">Bill rate ${{ s.facility_bill_rate | number:'1.2-2' }}/hr</div>
+              <div class="meta" *ngIf="s.worker_name">Booked by {{ s.worker_name }} at {{ s.agreed_rate | currency:'USD':'symbol':'1.2-2' }}/hr</div>
+              <div class="meta" *ngIf="!s.worker_name">Bill rate {{ s.facility_bill_rate | currency:'USD':'symbol':'1.2-2' }}/hr</div>
             </div>
             <div class="rate">
               <span class="status" [class.open]="s.status === 'open'" [class.filled]="s.status === 'filled'" [class.cancelled]="s.status === 'cancelled'">{{ s.status }}</span>
