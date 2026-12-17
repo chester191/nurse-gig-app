@@ -4,41 +4,97 @@ import { ShiftService } from './shift.service';
 @Component({
   selector: 'app-shift-list',
   template: `
-    <div class="shifts">
-      <h2>Available Shifts (Personalized Rates)</h2>
-      <div *ngFor="let shift of shifts" class="card">
-        <h3>{{ shift.facility_name }} — {{ shift.role }}</h3>
-        <p>{{ shift.start_time | date:'medium' }}</p>
-        <p class="rate">
-          <span class="strike" *ngIf="shift.strikethrough_rate">{{ shift.strikethrough_rate | currency }}</span>
-          {{ shift.offered_rate | currency }}/hr
-        </p>
-        <button (click)="book(shift.id)" [disabled]="shift.status !== 'open'">Book This Shift</button>
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Open shifts</h1>
+          <p class="sub">The rate you see is locked to your account. Another worker may see a different number.</p>
+        </div>
       </div>
-      <p *ngIf="!shifts.length">No open shifts. Insert one via SQL or facility endpoint.</p>
+      <div class="tabs">
+        <button type="button" [class.active]="tab === 'open'" (click)="tab = 'open'">Available</button>
+        <button type="button" [class.active]="tab === 'mine'" (click)="tab = 'mine'">My bookings</button>
+      </div>
+      <p class="error" *ngIf="error">{{ error }}</p>
+      <p class="ok" *ngIf="notice">{{ notice }}</p>
+
+      <div class="shift-grid" *ngIf="tab === 'open'">
+        <div class="card empty" *ngIf="!loading && shifts.length === 0">No open shifts right now.</div>
+        <article class="card shift" *ngFor="let s of shifts">
+          <div>
+            <div class="kicker">{{ s.role }} · {{ s.city }}, {{ s.state }}</div>
+            <h3>{{ s.facility_name }}</h3>
+            <div class="meta">{{ s.start_time | date:'EEE d MMM, HH:mm' }} – {{ s.end_time | date:'HH:mm' }}</div>
+          </div>
+          <div class="rate">
+            <span class="strike" *ngIf="s.strikethrough_rate">${{ s.strikethrough_rate | number:'1.2-2' }}</span>
+            <strong>${{ s.offered_rate | number:'1.2-2' }}</strong>
+            <div class="meta">per hour</div>
+            <button class="btn btn-good" type="button" [disabled]="bookingId === s.id" (click)="book(s)">
+              {{ bookingId === s.id ? 'Booking…' : 'Book shift' }}
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <div class="shift-grid" *ngIf="tab === 'mine'">
+        <div class="card empty" *ngIf="!loading && bookings.length === 0">You have not booked a shift yet.</div>
+        <article class="card shift" *ngFor="let b of bookings">
+          <div>
+            <div class="kicker">{{ b.role }} · {{ b.city }}, {{ b.state }}</div>
+            <h3>{{ b.facility_name }}</h3>
+            <div class="meta">{{ b.start_time | date:'EEE d MMM, HH:mm' }} – {{ b.end_time | date:'HH:mm' }}</div>
+          </div>
+          <div class="rate">
+            <strong>${{ b.agreed_rate | number:'1.2-2' }}</strong>
+            <div class="meta">agreed rate</div>
+            <span class="status" [class.filled]="b.status === 'booked'">{{ b.status }}</span>
+          </div>
+        </article>
+      </div>
     </div>
-  `,
-  styles: [`
-    .shifts { max-width: 600px; margin: 20px auto; }
-    .card { border: 1px solid #ccc; padding: 15px; margin: 10px 0; border-radius: 8px; }
-    .rate { font-size: 1.2em; font-weight: bold; }
-    .strike { text-decoration: line-through; color: #999; margin-right: 10px; }
-  `]
+  `
 })
 export class ShiftListComponent implements OnInit {
+  tab = 'open';
   shifts: any[] = [];
-  constructor(private shiftService: ShiftService) {}
+  bookings: any[] = [];
+  loading = true;
+  error = '';
+  notice = '';
+  bookingId: number | null = null;
+
+  constructor(private api: ShiftService) {}
+
   ngOnInit() { this.load(); }
+
   load() {
-    this.shiftService.getAvailable().subscribe({
-      next: data => this.shifts = data,
-      error: () => alert('Failed to load shifts — login as worker first')
+    this.loading = true;
+    this.api.getAvailable().subscribe({
+      next: (rows) => { this.shifts = rows; this.loading = false; },
+      error: (err) => { this.error = err.error?.error || 'Could not load shifts'; this.loading = false; }
+    });
+    this.api.myBookings().subscribe({
+      next: (rows) => this.bookings = rows,
+      error: () => {}
     });
   }
-  book(id: number) {
-    this.shiftService.book(id).subscribe({
-      next: () => { alert('Booked!'); this.load(); },
-      error: err => alert('Could not book')
+
+  book(shift: any) {
+    this.notice = '';
+    this.error = '';
+    this.bookingId = shift.id;
+    this.api.book(shift.id).subscribe({
+      next: () => {
+        this.notice = 'Booked at $' + Number(shift.offered_rate).toFixed(2) + '/hr.';
+        this.bookingId = null;
+        this.tab = 'mine';
+        this.load();
+      },
+      error: (err) => {
+        this.error = err.error?.error || 'Booking failed';
+        this.bookingId = null;
+      }
     });
   }
 }
