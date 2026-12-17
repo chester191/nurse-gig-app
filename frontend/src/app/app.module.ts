@@ -8,16 +8,26 @@ import { AppComponent } from './app.component';
 import { LoginComponent } from './login.component';
 import { ShiftListComponent } from './shift-list.component';
 import { FacilityComponent } from './facility.component';
+import { ShellComponent } from './shell.component';
+import { AuthGuard } from './auth.guard';
 
 const routes: Routes = [
-  { path: '', component: LoginComponent },
-  { path: 'shifts', component: ShiftListComponent },
-  { path: 'post', component: FacilityComponent },
-  { path: '**', redirectTo: '' }
+  { path: 'login', component: LoginComponent },
+  {
+    path: '',
+    component: ShellComponent,
+    canActivate: [AuthGuard],
+    children: [
+      { path: 'shifts', component: ShiftListComponent },
+      { path: 'facility', component: FacilityComponent },
+      { path: '', pathMatch: 'full', redirectTo: 'shifts' }
+    ]
+  },
+  { path: '**', redirectTo: 'login' }
 ];
 
 @NgModule({
-  declarations: [AppComponent, LoginComponent, ShiftListComponent, FacilityComponent],
+  declarations: [AppComponent, LoginComponent, ShiftListComponent, FacilityComponent, ShellComponent],
   imports: [BrowserModule, HttpClientModule, FormsModule, RouterModule.forRoot(routes)],
   bootstrap: [AppComponent]
 })
