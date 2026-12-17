@@ -9,8 +9,13 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/nursegig';
+
+// Enable SSL for Supabase (and other remote hosts). Localhost does not need it.
+const isLocal = connectionString.includes('localhost') || connectionString.includes('127.0.0.1');
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/nursegig'
+  connectionString,
+  ssl: isLocal ? false : { rejectUnauthorized: false }
 });
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
